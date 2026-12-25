@@ -80,7 +80,7 @@ public class CrosshairScreen extends Screen {
         }else if(tab==Tab.COLOR){
             int[] colors={0xFF38BDF8,0xFFFFFFFF,0xFFFF5D73,0xFF8B5CF6,0xFF4ADE80,0xFFFFD166,0xFFFF8A3D,0xFFFF66CC};
             for(int i=0;i<8;i++){int x=left+20+(i%4)*78,y=top+94+(i/4)*38;if(mx>=x&&mx<=x+62&&my>=y&&my<=y+25)d.color=colors[i];}
-            if(my>=top+199&&my<=top+215){if(mx<left+175)d.glintSpeed=slider(mx,left+22,141,0,5);else d.glintIntensity=slider(mx,left+192,141,0,100);}
+            if(my>=top+199&&my<=top+215){if(mx<left+175)d.glintSpeed=sliderFloat(mx,left+22,141,0,5);else d.glintIntensity=slider(mx,left+192,141,0,100);}
             if(my>=top+229&&my<=top+245)d.glintWidth=slider(mx,left+22,141,10,100);
         }else if(tab==Tab.SHARE){
             if(my>=top+150&&my<top+170){if(mx<left+180)copyCode();else pasteCode();}
@@ -89,10 +89,21 @@ public class CrosshairScreen extends Screen {
         return true;
     }
     @Override public boolean mouseDragged(Click click,double dx,double dy){
-        if(tab==Tab.EDITOR&&click.x()>=left+18&&click.x()<left+178&&click.y()>=top+66&&click.y()<top+226){paint(click.x(),click.y());return true;}
+        double mx=click.x()+dx,my=click.y()+dy;
+        if(tab==Tab.EDITOR&&mx>=left+18&&mx<left+178&&my>=top+66&&my<top+226){paint(mx,my);return true;}
+        var d=CrosshairConfig.data;
+        if(tab==Tab.STYLE){
+            if(my>=top+208&&my<=top+224){if(mx<left+175)d.size=slider(mx,left+18,146,16,1024);else d.offsetX=slider(mx,left+192,146,-100,100);return true;}
+            if(my>=top+233&&my<=top+249){d.offsetY=slider(mx,left+18,146,-100,100);return true;}
+        }
+        if(tab==Tab.COLOR){
+            if(my>=top+199&&my<=top+215){if(mx<left+175)d.glintSpeed=sliderFloat(mx,left+22,141,0,5);else d.glintIntensity=slider(mx,left+192,141,0,100);return true;}
+            if(my>=top+229&&my<=top+245){d.glintWidth=slider(mx,left+22,141,10,100);return true;}
+        }
         return super.mouseDragged(click,dx,dy);
     }
     private int slider(double mx,int x,int w,int min,int max){double f=Math.max(0,Math.min(1,(mx-x)/(double)w));return min+(int)Math.round(f*(max-min));}
+    private float sliderFloat(double mx,int x,int w,float min,float max){double f=Math.max(0,Math.min(1,(mx-x)/(double)w));return min+(float)(f*(max-min));}
     private void paint(double mx,double my){
         int px=(int)((mx-(left+18))/5),py=(int)((my-(top+66))/5),v=CrosshairConfig.data.brushSize==0?0:CrosshairConfig.data.color;
         int r=CrosshairConfig.data.brushSize==0?1:CrosshairConfig.data.brushSize;

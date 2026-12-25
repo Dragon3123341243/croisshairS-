@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "custom_crosshair",
+  "version": "${version}",
+  "name": "Custom Crosshair",
+  "description": "Client-side crosshair editor with animated presets and PNG import.",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.dragon.crosshair.CrosshairClient"] },
+  "mixins": ["custom_crosshair.mixins.json"],
+  "depends": { "fabricloader": ">=0.18.0", "minecraft": "1.21.11", "java": ">=21", "fabric-api": "*" }
+}

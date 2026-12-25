@@ -57,7 +57,9 @@ public final class CrosshairRenderer {
         // footprint at the bottom of the size range; all larger sizes are exact.
         int drawSize = Math.max(7, configuredSize);
         double elapsedSeconds = (System.nanoTime() - ANIMATION_START_NANOS) / 1_000_000_000.0;
-        float rotation = (float) ((elapsedSeconds * data.glintSpeed * 360.0) % 360.0);
+        float rotation = data.glintAnimation
+                ? (float) ((elapsedSeconds * data.glintSpeed * 360.0) % 360.0)
+                : 0.0f;
 
         var matrices = context.getMatrices();
         matrices.push();

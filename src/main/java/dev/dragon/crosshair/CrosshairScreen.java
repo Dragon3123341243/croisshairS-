@@ -28,8 +28,9 @@ public class CrosshairScreen extends Screen {
         var d=CrosshairConfig.data;toggle(c,"Custom Crosshair",d.customCrosshair,top+66);toggle(c,"Unique Crosshair",d.uniqueCrosshair,top+91);toggle(c,"Glint Animation",d.glintAnimation,top+116);
         c.drawText(textRenderer,"PRESET",left+16,top+150,0xFFB8C2CE,false);String[] p={"Crosshair","Triangle","Ring"};
         for(int i=0;i<3;i++){int x=left+16+i*108;c.fill(x,top+166,x+100,top+188,d.preset.equals(p[i])?0xDD16445A:0xCC252A34);c.drawText(textRenderer,p[i],x+9,top+173,0xFFE5E7EB,false);}
-        RenderUtils.slider(c,textRenderer,"Size: "+d.size,left+16,top+201,150,d.size,16,128);
-        RenderUtils.slider(c,textRenderer,"Offset X: "+d.offsetX,left+190,top+201,150,d.offsetX,-50,50);
+        RenderUtils.slider(c,textRenderer,"Size: "+d.size,left+16,top+201,150,d.size,16,1024);
+        RenderUtils.slider(c,textRenderer,"Offset X: "+d.offsetX,left+190,top+201,150,d.offsetX,-100,100);
+        RenderUtils.slider(c,textRenderer,"Offset Y: "+d.offsetY,left+16,top+226,150,d.offsetY,-100,100);
     }
     private void toggle(DrawContext c,String name,boolean on,int y){
         c.drawText(textRenderer,name,left+18,y,0xFFE5E7EB,false);c.fill(left+278,y-3,left+338,y+14,on?0xFF166534:0xFF374151);c.drawText(textRenderer,on?"ON":"OFF",left+298,y+1,0xFFFFFFFF,false);
@@ -47,9 +48,9 @@ public class CrosshairScreen extends Screen {
         int[] colors={0xFF38BDF8,0xFFFFFFFF,0xFFFF5D73,0xFF8B5CF6,0xFF4ADE80,0xFFFFD166,0xFFFF8A3D,0xFFFF66CC};
         for(int i=0;i<8;i++){int x=left+20+(i%4)*78,y=top+94+(i/4)*38;c.fill(x,y,x+62,y+25,colors[i]);if(d.color==colors[i])c.fill(x-2,y-2,x+64,y+27,0xFF38BDF8);}
         c.drawText(textRenderer,String.format("HEX: #%06X",d.color&0xFFFFFF),left+20,top+180,0xFFE5E7EB,false);
-        RenderUtils.slider(c,textRenderer,"Glint Speed: "+String.format("%.1fx",d.glintSpeed),left+20,top+202,145,d.glintSpeed,0,5);
-        RenderUtils.slider(c,textRenderer,"Intensity: "+d.glintIntensity+"%",left+190,top+202,145,d.glintIntensity,0,100);
-        RenderUtils.slider(c,textRenderer,"Glint Width: "+d.glintWidth+"%",left+20,top+236,145,d.glintWidth,10,100);
+        RenderUtils.slider(c,textRenderer,"Glint Speed: "+String.format("%.1fx",d.glintSpeed),left+20,top+190,145,d.glintSpeed,0,5);
+        RenderUtils.slider(c,textRenderer,"Intensity: "+d.glintIntensity+"%",left+190,top+190,145,d.glintIntensity,0,100);
+        RenderUtils.slider(c,textRenderer,"Glint Width: "+d.glintWidth+"%",left+20,top+220,145,d.glintWidth,10,100);
     }
     private void share(DrawContext c){
         c.drawText(textRenderer,"SHARE YOUR CROSSHAIR",left+18,top+72,0xFF7DD3FC,false);c.fill(left+18,top+98,left+342,top+133,0xFF252A34);
@@ -71,15 +72,16 @@ public class CrosshairScreen extends Screen {
             else if(my>=top+88&&my<top+113)d.uniqueCrosshair=!d.uniqueCrosshair;
             else if(my>=top+113&&my<top+139)d.glintAnimation=!d.glintAnimation;
             else if(my>=top+164&&my<top+190){int i=(int)((mx-(left+16))/108);if(i>=0&&i<3)d.preset=new String[]{"Crosshair","Triangle","Ring"}[i];}
-            else if(my>=top+208&&my<=top+225){if(mx<left+175)d.size=slider(mx,left+18,146,16,128);else d.offsetX=slider(mx,left+192,146,-50,50);}
+            else if(my>=top+208&&my<=top+224){if(mx<left+175)d.size=slider(mx,left+18,146,16,1024);else d.offsetX=slider(mx,left+192,146,-100,100);}
+            else if(my>=top+233&&my<=top+249)d.offsetY=slider(mx,left+18,146,-100,100);
         }else if(tab==Tab.EDITOR){
             if(mx>=left+18&&mx<left+178&&my>=top+66&&my<top+226){paint(mx,my);return true;}
             if(mx>left+190&&mx<left+345){if(my>=top+92&&my<top+114)d.brushSize=1;else if(my>=top+116&&my<top+138)d.brushSize=0;else if(my>=top+140&&my<top+162)d.canvas=new int[32][32];else if(my>=top+164&&my<top+186)importPng();else if(my>=top+194&&my<top+224)d.removeBgTolerance=slider(mx,left+197,134,0,100);}
         }else if(tab==Tab.COLOR){
             int[] colors={0xFF38BDF8,0xFFFFFFFF,0xFFFF5D73,0xFF8B5CF6,0xFF4ADE80,0xFFFFD166,0xFFFF8A3D,0xFFFF66CC};
             for(int i=0;i<8;i++){int x=left+20+(i%4)*78,y=top+94+(i/4)*38;if(mx>=x&&mx<=x+62&&my>=y&&my<=y+25)d.color=colors[i];}
-            if(my>=top+211&&my<=top+226){if(mx<left+175)d.glintSpeed=slider(mx,left+22,141,0,5);else d.glintIntensity=slider(mx,left+192,141,0,100);}
-            if(my>=top+239&&my<=top+250)d.glintWidth=slider(mx,left+22,141,10,100);
+            if(my>=top+199&&my<=top+215){if(mx<left+175)d.glintSpeed=slider(mx,left+22,141,0,5);else d.glintIntensity=slider(mx,left+192,141,0,100);}
+            if(my>=top+229&&my<=top+245)d.glintWidth=slider(mx,left+22,141,10,100);
         }else if(tab==Tab.SHARE){
             if(my>=top+150&&my<top+170){if(mx<left+180)copyCode();else pasteCode();}
             else if(my>=top+98&&my<top+133)codeBox=MinecraftClient.getInstance().keyboard.getClipboard();

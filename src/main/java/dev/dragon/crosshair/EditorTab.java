@@ -11,6 +11,7 @@ public final class EditorTab {
  if(my>=y+198&&my<y+216){d.offsetX=clamp((int)((mx-(x+160))/150.0*200)-100,-100,100);return true;}
  if(my>=y+216&&my<y+234){d.offsetY=clamp((int)((mx-(x+160))/150.0*200)-100,-100,100);return true;}}return false;}
  public static void paint(double mx,double my,int x,int y){var d=CrosshairConfig.data;int n=d.canvasResolution,gx=(int)((mx-x)*n/144),gy=(int)((my-y)*n/144),r=Math.max(1,d.brushSize);for(int py=gy-r+1;py<=gy+r-1;py++)for(int px=gx-r+1;px<=gx+r-1;px++)if(px>=0&&py>=0&&px<n&&py<n)d.canvas[py][px]=d.brushSize==0?0:d.color;}
- private static int clamp(int v,int a,int b){return Math.max(a,Math.min(b,v));}\n private static void resize(int n){var d=CrosshairConfig.data;int[][] next=new int[n][n],old=d.canvas;for(int y=0;y<n;y++)for(int x=0;x<n;x++)next[y][x]=old[Math.min(old.length-1,y*old.length/n)][Math.min(old.length-1,x*old.length/n)];d.canvas=next;d.canvasResolution=n;}
+ private static int clamp(int v,int a,int b){return Math.max(a,Math.min(b,v));}
+ private static void resize(int n){var d=CrosshairConfig.data;int[][] next=new int[n][n],old=d.canvas;for(int y=0;y<n;y++)for(int x=0;x<n;x++)next[y][x]=old[Math.min(old.length-1,y*old.length/n)][Math.min(old.length-1,x*old.length/n)];d.canvas=next;d.canvasResolution=n;}
  private static void importPng(){try{JFileChooser f=new JFileChooser();f.setDialogTitle("Import PNG crosshair");f.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("PNG images","png"));if(f.showOpenDialog(null)==JFileChooser.APPROVE_OPTION){var d=CrosshairConfig.data;d.pngBase64=ImageProcessor.importPng(f.getSelectedFile().toPath(),d.removeBgTolerance);d.uniqueCrosshair=true;}}catch(Exception e){System.err.println("[CustomCrosshair] PNG import failed: "+e.getMessage());}}
 }

@@ -1,3 +1,6 @@
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+
 plugins {
     id 'fabric-loom' version "${loom_version}"
     id 'maven-publish'
@@ -18,3 +21,56 @@ processResources {
 }
 tasks.withType(JavaCompile).configureEach { options.release = 21; options.encoding = 'UTF-8' }
 java { toolchain.languageVersion = JavaLanguageVersion.of(21); withSourcesJar() }
+
+// Generate the spinner PNG during the build so no manual asset download is required.
+def spinnerResourcesDir = layout.buildDirectory.dir("generated/spinnerResources")
+sourceSets.main.resources.srcDir(spinnerResourcesDir)
+
+tasks.register("generateSpinnerTexture") {
+    outputs.dir(spinnerResourcesDir)
+    doLast {
+        final int dimension = 512
+        final int samples = 4
+        BufferedImage image = new BufferedImage(dimension, dimension, BufferedImage.TYPE_INT_ARGB)
+        double center = dimension / 2.0
+        double radius = dimension * 0.365
+        double halfThickness = dimension * 0.0105
+        double baseAlpha = 0.43
+        double startAngle = Math.toRadians(-42.0)
+        double brightLength = Math.toRadians(76.0)
+        double fadeLength = Math.toRadians(30.0)
+        for (int y = 0; y < dimension; y++) {
+            for (int x = 0; x < dimension; x++) {
+                double alphaSum = 0.0
+                for (int sy = 0; sy < samples; sy++) {
+                    for (int sx = 0; sx < samples; sx++) {
+                        double px = x + (sx + 0.5) / samples - center
+                        double py = y + (sy + 0.5) / samples - center
+                        double distance = Math.hypot(px, py)
+                        double radial = Math.max(0.0, Math.min(1.0, halfThickness + 0.5 - Math.abs(distance - radius)))
+                        if (radial <= 0.0) continue
+                        double angle = Math.atan2(py, px) - startAngle
+                        angle = (angle % (Math.PI * 2.0) + Math.PI * 2.0) % (Math.PI * 2.0)
+                        double alpha = baseAlpha
+                        if (angle <= brightLength) {
+                            alpha = 0.98
+                        } else if (angle <= brightLength + fadeLength) {
+                            double t = (angle - brightLength) / fadeLength
+                            double smooth = t * t * (3.0 - 2.0 * t)
+                            alpha = 0.98 + (baseAlpha - 0.98) * smooth
+                        }
+                        alphaSum += alpha * radial
+                    }
+                }
+                int a = (int)Math.round(Math.max(0.0, Math.min(1.0, alphaSum / (samples * samples))) * 255.0)
+                image.setRGB(x, y, a << 24 | 0x00FFFFFF)
+            }
+        }
+        File png = spinnerResourcesDir.get().file("assets/custom_crosshair/textures/gui/windows_spinner.png").asFile
+        png.parentFile.mkdirs()
+        ImageIO.write(image, "png", png)
+        File metadata = new File(png.parentFile, "windows_spinner.png.mcmeta")
+        metadata.text = '{"texture":{"blur":true,"clamp":true}}'
+    }
+}
+processResources.dependsOn(tasks.named("generateSpinnerTexture"))

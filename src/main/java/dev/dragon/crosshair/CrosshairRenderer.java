@@ -1,97 +1,171 @@
 package dev.dragon.crosshair;
 
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.RenderPipelines;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.RotationAxis;
+
 import java.awt.image.BufferedImage;
 
 public final class CrosshairRenderer {
-    private static String cachedData="";
+    private static final Identifier WINDOWS_SPINNER =
+            Identifier.of("custom_crosshair", "textures/gui/windows_spinner.png");
+    private static final long ANIMATION_START_NANOS = System.nanoTime();
+
+    private static String cachedData = "";
     private static BufferedImage imported;
-    private static final long START=System.nanoTime();
-    private CrosshairRenderer(){}
-    public static void render(DrawContext c,int sw,int sh){
-        CrosshairConfig.Data d=CrosshairConfig.data;
-        if(!d.modEnabled||!d.customCrosshair)return;
-        int cx=sw/2+d.offsetX,cy=sh/2+d.offsetY,size=Math.max(1,d.size),col=withAlpha(d.color,d.alpha);
-        if(d.uniqueCrosshair){
-            if(!d.pngBase64.isBlank()){
-                if(!d.pngBase64.equals(cachedData)){cachedData=d.pngBase64;imported=ImageProcessor.decode(cachedData);}
-                if(imported!=null)drawImage(c,imported,cx,cy,size,col);
-                else smoothRing(c,cx,cy,d.radius,size,d.thickness,col,d);
-            }else if(hasCanvas(d.canvas))drawCanvas(c,d.canvas,cx,cy,size,col);
-            else smoothRing(c,cx,cy,d.radius,size,d.thickness,col,d);
+
+    private CrosshairRenderer() {}
+
+    public static void render(DrawContext context, int screenWidth, int screenHeight) {
+        CrosshairConfig.Data data = CrosshairConfig.data;
+        if (!data.modEnabled || !data.customCrosshair) return;
+
+        int centerX = screenWidth / 2 + data.offsetX;
+        int centerY = screenHeight / 2 + data.offsetY;
+        int size = Math.max(1, data.size);
+        int color = withAlpha(data.color, data.alpha);
+
+        if (data.uniqueCrosshair) {
+            if (!data.pngBase64.isBlank()) {
+                if (!data.pngBase64.equals(cachedData)) {
+                    cachedData = data.pngBase64;
+                    imported = ImageProcessor.decode(cachedData);
+                }
+                if (imported != null) {
+                    drawImage(context, imported, centerX, centerY, size, color);
+                } else {
+                    drawWindowsSpinner(context, centerX, centerY, size, color, data);
+                }
+            } else if (hasCanvas(data.canvas)) {
+                drawCanvas(context, data.canvas, centerX, centerY, size, color);
+            } else {
+                drawWindowsSpinner(context, centerX, centerY, size, color, data);
+            }
             return;
         }
-        switch(d.preset){
-            case "Triangle"->triangle(c,cx,cy,size,d,col);
-            case "Ring"->smoothRing(c,cx,cy,d.radius,size,d.thickness,col,d);
-            default->cross(c,cx,cy,size,d,col);
+
+        switch (data.preset) {
+            case "Triangle" -> triangle(context, centerX, centerY, size, data, color);
+            case "Ring" -> drawWindowsSpinner(context, centerX, centerY, size, color, data);
+            default -> cross(context, centerX, centerY, size, data, color);
         }
     }
-    private static int withAlpha(int c,int percent){return ((c>>>24)*percent/100<<24)|(c&0xFFFFFF);}
-    private static void pixel(DrawContext c,int x,int y,int argb){if((argb>>>24)>0)c.fill(x,y,x+1,y+1,argb);}
-    private static void smoothRing(DrawContext c,int cx,int cy,int radius,int size,int thickness,int color,CrosshairConfig.Data d){
-        double scale=size/24.0,r=Math.max(1,radius*scale),t=Math.max(.65,thickness*scale),outer=r+t/2,inner=Math.max(0,r-t/2);
-        int extent=(int)Math.ceil(outer+2);
-        for(int y=-extent;y<=extent;y++)for(int x=-extent;x<=extent;x++){
-            double coverage=coverageRing(x,y,inner,outer);
-            if(coverage>0)pixel(c,cx+x,cy+y,alpha(color,coverage));
-            if(d.outline&&d.outlineThickness>0){
-                double out=coverageRing(x,y,outer,outer+d.outlineThickness),in=coverageRing(x,y,Math.max(0,inner-d.outlineThickness),inner);
-                if(out>0||in>0)pixel(c,cx+x,cy+y,alpha(d.outlineColor,Math.max(out,in)));
+
+    private static void drawWindowsSpinner(DrawContext context, int centerX, int centerY,
+                                           int configuredSize, int color, CrosshairConfig.Data data) {
+        // A one-pixel quad cannot physically represent a ring. Keep a small readable
+        // footprint at the bottom of the size range; all larger sizes are exact.
+        int drawSize = Math.max(7, configuredSize);
+        double elapsedSeconds = (System.nanoTime() - ANIMATION_START_NANOS) / 1_000_000_000.0;
+        float rotation = (float) ((elapsedSeconds * data.glintSpeed * 360.0) % 360.0);
+
+        var matrices = context.getMatrices();
+        matrices.push();
+        matrices.translate(centerX, centerY, 0.0f);
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(rotation));
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, WINDOWS_SPINNER,
+                -drawSize / 2, -drawSize / 2,
+                0.0f, 0.0f, drawSize, drawSize,
+                512, 512, color);
+        matrices.pop();
+    }
+
+    private static int withAlpha(int color, int percent) {
+        return (((color >>> 24) * percent / 100) << 24) | (color & 0x00FFFFFF);
+    }
+
+    private static void pixel(DrawContext context, int x, int y, int argb) {
+        if ((argb >>> 24) > 0) context.fill(x, y, x + 1, y + 1, argb);
+    }
+
+    private static void cross(DrawContext context, int x, int y, int size,
+                              CrosshairConfig.Data data, int color) {
+        int scale = Math.max(1, size / 24);
+        int thickness = data.thickness * scale;
+        int gap = data.gap * scale;
+        int length = Math.max(1, size / 2);
+        rect(context, x - length - gap - thickness, y - thickness / 2, thickness, length, color, data);
+        rect(context, x + gap, y - thickness / 2, thickness, length, color, data);
+        rect(context, x - thickness / 2, y - length - gap, thickness, length, color, data);
+        rect(context, x - thickness / 2, y + gap, thickness, length, color, data);
+    }
+
+    private static void rect(DrawContext context, int x, int y, int width, int height,
+                             int color, CrosshairConfig.Data data) {
+        if (data.outline && data.outlineThickness > 0) {
+            context.fill(x - data.outlineThickness, y - data.outlineThickness,
+                    x + width + data.outlineThickness, y + height + data.outlineThickness,
+                    withAlpha(data.outlineColor, 100));
+        }
+        context.fill(x, y, x + width, y + height, color);
+    }
+
+    private static void triangle(DrawContext context, int x, int y, int size,
+                                 CrosshairConfig.Data data, int color) {
+        int radius = Math.max(2, size / 2);
+        line(context, x, y - radius, x - radius, y + radius / 2, color, data);
+        line(context, x - radius, y + radius / 2, x + radius, y + radius / 2, color, data);
+        line(context, x + radius, y + radius / 2, x, y - radius, color, data);
+    }
+
+    private static void line(DrawContext context, int x1, int y1, int x2, int y2,
+                             int color, CrosshairConfig.Data data) {
+        int steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
+        for (int i = 0; i <= steps; i++) {
+            int x = x1 + (x2 - x1) * i / Math.max(1, steps);
+            int y = y1 + (y2 - y1) * i / Math.max(1, steps);
+            rect(context, x, y, Math.max(1, data.thickness), Math.max(1, data.thickness), color, data);
+        }
+    }
+
+    private static boolean hasCanvas(int[][] pixels) {
+        if (pixels == null) return false;
+        for (int[] row : pixels) {
+            if (row != null) for (int value : row) if (value != 0) return true;
+        }
+        return false;
+    }
+
+    private static void drawCanvas(DrawContext context, int[][] pixels, int centerX, int centerY,
+                                   int size, int tint) {
+        int resolution = pixels.length;
+        int originX = centerX - size / 2;
+        int originY = centerY - size / 2;
+        for (int y = 0; y < resolution; y++) {
+            for (int x = 0; x < resolution; x++) {
+                if (pixels[y][x] == 0) continue;
+                int source = pixels[y][x];
+                int rgb = (((source >> 16 & 255) * (tint >> 16 & 255) / 255) << 16)
+                        | (((source >> 8 & 255) * (tint >> 8 & 255) / 255) << 8)
+                        | ((source & 255) * (tint & 255) / 255);
+                int x0 = originX + x * size / resolution;
+                int y0 = originY + y * size / resolution;
+                int x1 = originX + (x + 1) * size / resolution;
+                int y1 = originY + (y + 1) * size / resolution;
+                context.fill(x0, y0, Math.max(x0 + 1, x1), Math.max(y0 + 1, y1),
+                        withAlpha((source & 0xFF000000) | rgb, tint >>> 24));
             }
         }
-        if(d.glintAnimation&&d.glintIntensity>0){
-            double angle=(System.nanoTime()-START)/1_000_000_000.0*d.glintSpeed*Math.PI*2;
-            double halfArc=Math.toRadians(Math.max(8,d.glintWidth)*.9);
-            int steps=Math.max(24,(int)(r*halfArc*2));
-            for(int i=0;i<=steps;i++){
-                double a=angle-halfArc+2*halfArc*i/steps,fade=Math.sin(Math.PI*i/steps);
-                double px=Math.cos(a)*r,py=Math.sin(a)*r;
-                for(int yy=-2;yy<=2;yy++)for(int xx=-2;xx<=2;xx++){
-                    double dist=Math.hypot(xx,yy),cov=Math.max(0,1.35-dist)*fade*d.glintIntensity/100.0;
-                    if(cov>0)pixel(c,cx+(int)Math.round(px)+xx,cy+(int)Math.round(py)+yy,alpha(d.glintColor,cov));
-                }
+    }
+
+    private static void drawImage(DrawContext context, BufferedImage image, int centerX, int centerY,
+                                  int size, int tint) {
+        int width = image.getWidth();
+        int height = image.getHeight();
+        int originX = centerX - size / 2;
+        int originY = centerY - size / 2;
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                int source = image.getRGB(x * width / size, y * height / size);
+                int alpha = source >>> 24;
+                if (alpha < 3) continue;
+                int rgb = (((source >> 16 & 255) * (tint >> 16 & 255) / 255) << 16)
+                        | (((source >> 8 & 255) * (tint >> 8 & 255) / 255) << 8)
+                        | ((source & 255) * (tint & 255) / 255);
+                pixel(context, originX + x, originY + y,
+                        withAlpha((alpha << 24) | rgb, tint >>> 24));
             }
-        }
-    }
-    private static double coverageRing(int x,int y,double inner,double outer){
-        double sum=0;for(int sy=0;sy<4;sy++)for(int sx=0;sx<4;sx++){
-            double dx=x+(sx+.5)/4-.5,dy=y+(sy+.5)/4-.5,dist=Math.hypot(dx,dy);
-            if(dist>=inner&&dist<=outer)sum++;
-        }return sum/16.0;
-    }
-    private static int alpha(int c,double cov){return ((int)Math.max(0,Math.min(255,(c>>>24)*cov))<<24)|(c&0xFFFFFF);}
-    private static void cross(DrawContext c,int x,int y,int size,CrosshairConfig.Data d,int color){
-        int scale=Math.max(1,size/24),th=d.thickness*scale,g=d.gap*scale,len=Math.max(1,size/2);
-        rect(c,x-len-g-th,y-th/2,th,len,color,d);rect(c,x+g,y-th/2,th,len,color,d);
-        rect(c,x-th/2,y-len-g,th,len,color,d);rect(c,x-th/2,y+g,th,len,color,d);
-    }
-    private static void rect(DrawContext c,int x,int y,int w,int h,int color,CrosshairConfig.Data d){
-        if(d.outline&&d.outlineThickness>0)c.fill(x-d.outlineThickness,y-d.outlineThickness,x+w+d.outlineThickness,y+h+d.outlineThickness,alpha(d.outlineColor,1));
-        c.fill(x,y,x+w,y+h,color);
-    }
-    private static void triangle(DrawContext c,int x,int y,int size,CrosshairConfig.Data d,int color){
-        int r=Math.max(2,size/2);line(c,x,y-r,x-r,y+r/2,color,d);line(c,x-r,y+r/2,x+r,y+r/2,color,d);line(c,x+r,y+r/2,x,y-r,color,d);
-    }
-    private static void line(DrawContext c,int x1,int y1,int x2,int y2,int col,CrosshairConfig.Data d){
-        int n=Math.max(Math.abs(x2-x1),Math.abs(y2-y1));for(int i=0;i<=n;i++){int x=x1+(x2-x1)*i/Math.max(1,n),y=y1+(y2-y1)*i/Math.max(1,n);rect(c,x,y,Math.max(1,d.thickness),Math.max(1,d.thickness),col,d);}
-    }
-    private static boolean hasCanvas(int[][] p){if(p==null)return false;for(int[] row:p)if(row!=null)for(int v:row)if(v!=0)return true;return false;}
-    private static void drawCanvas(DrawContext c,int[][] p,int cx,int cy,int size,int tint){
-        int n=p.length,ox=cx-size/2,oy=cy-size/2;
-        for(int y=0;y<n;y++)for(int x=0;x<n;x++)if(p[y][x]!=0){
-            int src=p[y][x],rgb=(((src>>16&255)*(tint>>16&255)/255)<<16)|(((src>>8&255)*(tint>>8&255)/255)<<8)|((src&255)*(tint&255)/255);
-            int x0=ox+x*size/n,y0=oy+y*size/n,x1=ox+(x+1)*size/n,y1=oy+(y+1)*size/n;
-            c.fill(x0,y0,Math.max(x0+1,x1),Math.max(y0+1,y1),alpha((src&0xFF000000)|rgb,(tint>>>24)/255.0));
-        }
-    }
-    private static void drawImage(DrawContext c,BufferedImage im,int cx,int cy,int size,int tint){
-        int w=im.getWidth(),h=im.getHeight(),ox=cx-size/2,oy=cy-size/2;
-        for(int y=0;y<size;y++)for(int x=0;x<size;x++){
-            int sx=x*w/size,sy=y*h/size,src=im.getRGB(sx,sy),a=src>>>24;
-            if(a<3)continue;
-            int rgb=(((src>>16&255)*(tint>>16&255)/255)<<16)|(((src>>8&255)*(tint>>8&255)/255)<<8)|((src&255)*(tint&255)/255);
-            pixel(c,ox+x,oy+y,alpha((a<<24)|rgb,(tint>>>24)/255.0));
         }
     }
 }

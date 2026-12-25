@@ -3,7 +3,6 @@ package dev.dragon.crosshair;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.RenderPipelines;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.RotationAxis;
 
 import java.awt.image.BufferedImage;
 
@@ -62,10 +61,11 @@ public final class CrosshairRenderer {
 
         var matrices = context.getMatrices();
         matrices.push();
-        matrices.translate(centerX, centerY, 0.0f);
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(rotation));
+        matrices.translate(centerX, centerY);
+        matrices.rotate((float) Math.toRadians(rotation));
+        matrices.translate(-centerX, -centerY);
         context.drawTexture(RenderPipelines.GUI_TEXTURED, WINDOWS_SPINNER,
-                -drawSize / 2, -drawSize / 2,
+                centerX - drawSize / 2, centerY - drawSize / 2,
                 0.0f, 0.0f, drawSize, drawSize,
                 512, 512, color);
         matrices.pop();

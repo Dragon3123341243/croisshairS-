@@ -73,4 +73,5 @@ tasks.register("generateSpinnerTexture") {
         metadata.text = '{"texture":{"blur":true,"clamp":true}}'
     }
 }
-processResources.dependsOn(tasks.named("generateSpinnerTexture"))
+tasks.named("processResources") { dependsOn(tasks.named("generateSpinnerTexture")) }
+tasks.named("sourcesJar") { dependsOn(tasks.named("generateSpinnerTexture")) }

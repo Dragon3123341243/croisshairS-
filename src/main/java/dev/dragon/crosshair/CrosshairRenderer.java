@@ -1,7 +1,7 @@
 package dev.dragon.crosshair;
 
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderPipelines;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.util.Identifier;
 
 import java.awt.image.BufferedImage;

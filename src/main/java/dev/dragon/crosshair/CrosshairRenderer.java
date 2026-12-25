@@ -16,7 +16,7 @@ public final class CrosshairRenderer {
             if(d.pngBase64!=null&&!d.pngBase64.isBlank()){
                 if(!d.pngBase64.equals(cachedData)){cachedData=d.pngBase64;imported=ImageProcessor.decode(cachedData);}
                 if(imported!=null)drawImage(c,imported,x,y,Math.min(s,96),color);else uniqueRing(c,x,y,s,color,d);
-            }else uniqueRing(c,x,y,s,color,d);
+            }else if(hasCanvas(d.canvas)) drawCanvas(c,d.canvas,x,y,Math.min(s,96),color); else uniqueRing(c,x,y,s,color,d);
         }else switch(d.preset){case "Triangle"->triangle(c,x,y,s,color);case "Ring"->ring(c,x,y,s,color);default->cross(c,x,y,s,color);}
     }
     private static void cross(DrawContext c,int x,int y,int s,int col){

@@ -39,6 +39,14 @@ public final class CrosshairRenderer {
         double angle=(System.currentTimeMillis()-START)/1000.0*d.glintSpeed*150.0;
         for(int i=0;i<Math.max(8,d.glintWidth*2);i+=2){double z=Math.toRadians(angle+i);int px=x+(int)(Math.cos(z)*r),py=y+(int)(Math.sin(z)*r);int a=Math.max(20,d.glintIntensity*255/100);c.fill(px-1,py-1,px+2,py+2,(col&0x00FFFFFF)|(a<<24));}
     }
+    private static boolean hasCanvas(int[][] pixels){for(int[] row:pixels)for(int p:row)if(p!=0)return true;return false;}
+    private static void drawCanvas(DrawContext c,int[][] pixels,int cx,int cy,int size,int tint){
+        double scale=size/32.0;int ox=cx-size/2,oy=cy-size/2;
+        for(int y=0;y<32;y++)for(int x=0;x<32;x++){int p=pixels[y][x];if(p==0)continue;
+            int rgb=(((p>>16&255)*(tint>>16&255)/255)<<16)|(((p>>8&255)*(tint>>8&255)/255)<<8)|((p&255)*(tint&255)/255);
+            int px=ox+(int)(x*scale),py=oy+(int)(y*scale),ps=Math.max(1,(int)Math.ceil(scale));c.fill(px,py,px+ps,py+ps,0xFF000000|rgb);
+        }
+    }
     private static void drawImage(DrawContext c,BufferedImage im,int cx,int cy,int size,int tint){
         int w=im.getWidth(),h=im.getHeight(),step=Math.max(1,Math.max(w,h)/96);double scale=(double)size/Math.max(w,h);
         int ox=cx-(int)(w*scale/2),oy=cy-(int)(h*scale/2),tr=tint>>16&255,tg=tint>>8&255,tb=tint&255;

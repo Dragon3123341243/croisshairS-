@@ -62,7 +62,7 @@ public final class CrosshairRenderer {
                 : 0.0f;
 
         var matrices = context.getMatrices();
-        matrices.push();
+        matrices.pushMatrix();
         matrices.translate(centerX, centerY);
         matrices.rotate((float) Math.toRadians(rotation));
         matrices.translate(-centerX, -centerY);
@@ -70,7 +70,7 @@ public final class CrosshairRenderer {
                 centerX - drawSize / 2, centerY - drawSize / 2,
                 0.0f, 0.0f, drawSize, drawSize,
                 512, 512, color);
-        matrices.pop();
+        matrices.popMatrix();
     }
 
     private static int withAlpha(int color, int percent) {

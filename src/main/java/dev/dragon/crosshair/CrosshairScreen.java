@@ -36,7 +36,7 @@ public class CrosshairScreen extends Screen {
  private void color(DrawContext c){
   ColorPickerWidget.render(c,textRenderer,left+18,top+72,CrosshairConfig.data);
   c.fill(left+18,top+326,left+190,top+347,0xFF252A34);c.drawText(textRenderer,hexEditing?hexInput:String.format("#%06X",CrosshairConfig.data.color&0xFFFFFF),left+25,top+333,0xFFFFFFFF,false);
-  c.fill(left+200,top+326,left+282,top+347,0xDD16445A);c.drawText(textRenderer,"APPLY HEX",left+210,top+333,0xFFFFFFFF,false);
+  c.fill(left+200,top+326,left+282,top+347,0xDD16445A);c.drawText(textRenderer,"APPLY",left+220,top+333,0xFFFFFFFF,false);c.fill(left+292,top+326,left+374,top+347,0xDD16445A);c.drawText(textRenderer,"COPY HEX",left+302,top+333,0xFFFFFFFF,false);
   slider(c,"Glint Speed x10",Math.round(CrosshairConfig.data.glintSpeed*10),left+18,top+292,210,0,50);
   slider(c,"Glint Brightness",CrosshairConfig.data.glintIntensity,left+250,top+292,210,0,100);
   slider(c,"Glint Width",CrosshairConfig.data.glintWidth,left+18,top+318,210,10,100);
@@ -57,10 +57,10 @@ public class CrosshairScreen extends Screen {
    else if(my>=top+294&&my<top+314){if(mx<left+240)d.radius=sliderValue(mx,left+18,210,1,50);else d.outlineThickness=sliderValue(mx,left+250,210,0,10);}
    else if(my>=top+315&&my<top+336){if(mx<left+240)d.outline=!d.outline;else d.alpha=sliderValue(mx,left+250,210,0,100);}
    else if(my>=top+333&&my<top+350){if(mx<left+240)d.offsetX=sliderValue(mx,left+18,210,-100,100);else d.offsetY=sliderValue(mx,left+250,210,-100,100);}
-  }else if(tab==Tab.EDITOR){if(EditorTab.click(mx,my,left+18,top+76))return true;if(my>=top+260&&my<top+340){if(mx<left+180)d.removeBgTolerance=sliderValue(mx,left+178,130,0,100);}}
+  }else if(tab==Tab.EDITOR){if(EditorTab.click(mx,my,left+18,top+76))return true;}
   else if(tab==Tab.COLOR){
    if(ColorPickerWidget.click(mx,my,left+18,top+72,d))return true;
-   if(my>=top+326&&my<top+348){if(mx<left+190){hexEditing=true;}else if(mx<left+282)applyHex();}
+   if(my>=top+326&&my<top+348){if(mx<left+190){hexEditing=true;}else if(mx<left+282)applyHex();else if(mx<left+374)MinecraftClient.getInstance().keyboard.setClipboard(hexInput);}
    if(my>=top+307&&my<top+326){if(mx<left+240)d.glintSpeed=sliderFloat(mx,left+18,210,0,5);else d.glintIntensity=sliderValue(mx,left+250,210,0,100);}
    if(my>=top+333&&my<top+350&&mx<left+240)d.glintWidth=sliderValue(mx,left+18,210,10,100);
   }else if(tab==Tab.SHARE){
